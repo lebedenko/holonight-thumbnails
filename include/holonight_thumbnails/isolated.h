@@ -14,4 +14,6 @@ IsolatedLookup lookupIsolated(const Request& request, const HolonightImages::Iso
 // Provisional pixels for coordination inside a source transaction only.
 std::optional<QImage> lookupIsolated(const Request& request, HolonightImages::SourceTransaction& transaction,
                                      const std::atomic_bool& cancelled, const StageCallback& stage = {});
+std::optional<QImage> lookupIsolated(const Request& request, const HolonightImages::SvgCacheDecoder& decode,
+                                     const std::atomic_bool& cancelled, const StageCallback& stage = {});
 }  // namespace HolonightThumbnails

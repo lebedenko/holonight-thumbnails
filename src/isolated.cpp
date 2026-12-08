@@ -42,6 +42,16 @@ IsolatedLookup lookupIsolated(const Request& request, const HolonightImages::Iso
 }
 std::optional<QImage> lookupIsolated(const Request& request, HolonightImages::SourceTransaction& transaction,
                                      const std::atomic_bool& cancelled, const StageCallback& stage) {
+  return lookupIsolated(
+      request,
+      [&](QIODevice& source, const HolonightImages::DecodeOptions& options) {
+        return transaction.decodeCachedPng(source, options);
+      },
+      cancelled, stage);
+}
+
+std::optional<QImage> lookupIsolated(const Request& request, const HolonightImages::SvgCacheDecoder& decode,
+                                     const std::atomic_bool& cancelled, const StageCallback& stage) {
   return detail::lookup(
       request, cancelled, stage, [&](const QByteArray& bytes, int tier, bool&) -> std::optional<QImage> {
         QBuffer source;
@@ -56,7 +66,7 @@ std::optional<QImage> lookupIsolated(const Request& request, HolonightImages::So
             .tiffMetadataBytes = 1024 * 1024,
             .metadataRecords = 4096,
         };
-        auto decoded = transaction.decodeCachedPng(
+        auto decoded = decode(
             source,
             {.limits = limits, .bound = {tier, tier}, .orientation = HolonightImages::OrientationPolicy::Ignore});
         if (decoded.outcome != HolonightImages::Outcome::Success || decoded.inspection.format != "png") {

@@ -96,7 +96,8 @@ bool matches(const QImage& image, const Request& request) {
     return false;
   }
   const auto oldRevision = image.text(QStringLiteral("Files::Revision"));
-  return request.revision.isEmpty() || oldRevision.isEmpty() || oldRevision == request.revision;
+  return request.revision.isEmpty() || oldRevision == request.revision ||
+         (request.kind == Kind::Raster && oldRevision.isEmpty());
 }
 
 bool isBoundedPng(const QByteArray& bytes, int tier) {
