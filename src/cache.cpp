@@ -96,6 +96,9 @@ bool matches(const QImage& image, const Request& request) {
     return false;
   }
   const auto oldRevision = image.text(QStringLiteral("Files::Revision"));
+  if (request.kind == Kind::ValidatedRaster) {
+    return !request.revision.isEmpty() && oldRevision == request.revision;
+  }
   return request.revision.isEmpty() || oldRevision == request.revision ||
          (request.kind == Kind::Raster && oldRevision.isEmpty());
 }
@@ -247,7 +250,7 @@ bool store(const Request& request, const QImage& image, const std::atomic_bool& 
     return false;
   }
   const bool compress =
-      request.kind == Kind::Raster && detail::adaptiveNonuniform(image, [&cancelled] { return cancelled.load(); });
+      request.kind != Kind::Svg && detail::adaptiveNonuniform(image, [&cancelled] { return cancelled.load(); });
   QImageWriter writer(&file, "PNG");
   if (compress) {
     writer.setCompression(11);

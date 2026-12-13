@@ -201,6 +201,18 @@ TEST_F(CacheTest, SvgRevisionRequiresAnExactMatchWhenRequested) {
   EXPECT_FALSE(lookup(request, cancelled));
 }
 
+TEST_F(CacheTest, ValidatedRasterRequiresAnExactRevision) {
+  ASSERT_TRUE(store(request, image(), cancelled));
+  request.kind = Kind::ValidatedRaster;
+  EXPECT_FALSE(lookup(request, cancelled));
+  request.revision = "first";
+  EXPECT_FALSE(lookup(request, cancelled));
+  ASSERT_TRUE(store(request, image(), cancelled));
+  EXPECT_TRUE(lookup(request, cancelled));
+  request.revision = "second";
+  EXPECT_FALSE(lookup(request, cancelled));
+}
+
 TEST_F(CacheTest, CancellationAtCommitKeepsPreviousImage) {
   ASSERT_TRUE(store(request, image(), cancelled));
   auto blue = image();
