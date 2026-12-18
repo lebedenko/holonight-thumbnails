@@ -7,15 +7,14 @@
 #include <QUrl>
 
 #include <atomic>
+#include <cstdint>
 #include <functional>
 #include <optional>
 
 namespace HolonightThumbnails {
 
-// Preserve the public enum representation.
-// NOLINTNEXTLINE(performance-enum-size)
 // ValidatedRaster requires a matching revision from an earlier qualified decode.
-enum class Kind { Raster, Svg, ValidatedRaster };
+enum class Kind : std::uint8_t { Raster, Svg, ValidatedRaster };
 // NOLINTNEXTLINE(performance-enum-size)
 enum class Stage { CacheInspect, CacheInspected, CacheDecode, BeforeCommit };
 using StageCallback = std::function<void(Stage)>;

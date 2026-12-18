@@ -59,11 +59,7 @@ bool validRequest(const Request& request) {
 
 int selectedTier(const Request& request) { return request.tier == 0 ? *tierForSize(request.required) : request.tier; }
 
-bool matches(const QImage& image, const Request& request) {
-  if (image.isNull() || image.width() < request.required.width() || image.height() < request.required.height() ||
-      image.text(QStringLiteral("Thumb::URI")) != canonicalUri(request.uri)) {
-    return false;
-  }
+bool matchesTimestampAndSize(const QImage& image, const Request& request) {
   bool okay = false;
   const auto seconds = image.text(QStringLiteral("Thumb::MTime")).toLongLong(&okay);
   if (!okay || seconds != request.modified.toSecsSinceEpoch()) {
@@ -74,10 +70,11 @@ bool matches(const QImage& image, const Request& request) {
     return false;
   }
   const auto millisecondsText = image.text(QStringLiteral("X-HoloNight::MTimeMsec"));
-  if (!millisecondsText.isEmpty() &&
-      (millisecondsText.toLongLong(&okay) != request.modified.toMSecsSinceEpoch() || !okay)) {
-    return false;
-  }
+  return millisecondsText.isEmpty() ||
+         (millisecondsText.toLongLong(&okay) == request.modified.toMSecsSinceEpoch() && okay);
+}
+
+bool matchesPolicies(const QImage& image, Kind kind) {
   const auto orientation = image.text(QStringLiteral("Files::OrientationPolicy"));
   const auto sharedOrientation = image.text(QStringLiteral("X-HoloNight::OrientationPolicy"));
   if ((!orientation.isEmpty() && orientation != QLatin1String(kOrientationPolicy)) ||
@@ -86,13 +83,18 @@ bool matches(const QImage& image, const Request& request) {
   }
   const auto legacySvg = image.text(QStringLiteral("Files::SvgPolicy"));
   const auto sharedSvg = image.text(QStringLiteral("X-HoloNight::SvgPolicy"));
-  if (request.kind == Kind::Svg) {
-    if ((legacySvg.isEmpty() && sharedSvg.isEmpty()) ||
-        (!legacySvg.isEmpty() && legacySvg != QLatin1String(kSvgPolicy)) ||
-        (!sharedSvg.isEmpty() && sharedSvg != QLatin1String(kSvgPolicy))) {
-      return false;
-    }
-  } else if (!legacySvg.isEmpty() || !sharedSvg.isEmpty()) {
+  if (kind != Kind::Svg) {
+    return legacySvg.isEmpty() && sharedSvg.isEmpty();
+  }
+  return (!legacySvg.isEmpty() || !sharedSvg.isEmpty()) &&
+         (legacySvg.isEmpty() || legacySvg == QLatin1String(kSvgPolicy)) &&
+         (sharedSvg.isEmpty() || sharedSvg == QLatin1String(kSvgPolicy));
+}
+
+bool matches(const QImage& image, const Request& request) {
+  if (image.isNull() || image.width() < request.required.width() || image.height() < request.required.height() ||
+      image.text(QStringLiteral("Thumb::URI")) != canonicalUri(request.uri) ||
+      !matchesTimestampAndSize(image, request) || !matchesPolicies(image, request.kind)) {
     return false;
   }
   const auto oldRevision = image.text(QStringLiteral("Files::Revision"));
